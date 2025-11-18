@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Emagreça com Plano — Demo</title>
+<style>
+  /* Reset simples */
+  :root{font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial; --accent:#2b9d7a; --muted:#6b7280;}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f7faf9;color:#0f1724;padding:16px}
+  .container{max-width:980px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  h1{font-size:1.2rem;margin:0}
+  .card{background:#fff;border-radius:10px;padding:16px;box-shadow:0 6px 18px rgba(15,23,36,0.06);margin-bottom:12px}
+  form .row{display:flex;gap:8px;flex-wrap:wrap}
+  label{font-size:.85rem;color:var(--muted)}
+  input, select{padding:10px;border-radius:8px;border:1px solid #e6edf0;width:100%}
+  .col{flex:1;min-width:140px}
+  button{background:var(--accent);color:#fff;border:0;padding:10px 14px;border-radius:10px;cursor:pointer}
+  .summary{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .summary .item{flex:1;min-width:160px;padding:12px;border-radius:8px;background:#f1fbf7;text-align:center}
+  .menu-day{border-radius:8px;padding:10px;margin-top:10px;background:#fff;border:1px solid #eef6f3}
+  .menu-day h3{margin:0 0 8px 0}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .muted{color:var(--muted);font-size:.9rem}
+  footer{margin-top:18px;text-align:center;color:var(--muted);font-size:.85rem}
+  @media(min-width:760px){ h1{font-size:1.4rem} }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Emagreça com Plano — Demo</h1>
+      <button id="buyBtn">Comprar plano personalizado</button>
+    </header>
+
+    <section class="card" aria-labelledby="formTitle">
+      <h2 id="formTitle">Dados do usuário</h2>
+      <form id="userForm" autocomplete="off">
+        <div class="row">
+          <div class="col">
+            <label for="age">Idade</label>
+            <input type="number" id="age" min="10" max="120" value="30" required>
+          </div>
+          <div class="col">
+            <label for="sex">Sexo</label>
+            <select id="sex">
+              <option value="male">Masculino</option>
+              <option value="female">Feminino</option>
+              <option value="other">Outro</option>
+            </select>
+          </div>
+          <div class="col">
+            <label for="weight">Peso (kg)</label>
+            <input type="number" id="weight" min="20" max="300" step="0.1" value="80" required>
+          </div>
+          <div class="col">
+            <label for="height">Altura (cm)</label>
+            <input type="number" id="height" min="100" max="240" step="0.1" value="175" required>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <div class="col">
+            <label for="activity">Nível de atividade</label>
+            <select id="activity">
+              <option value="1.2">Sedentário (pouco ou nenhum exercício)</option>
+              <option value="1.375">Leve (1-3 dias/sem)</option>
+              <option value="1.55" selected>Moderado (3-5 dias/sem)</option>
+              <option value="1.725">Ativo (6-7 dias/sem)</option>
+              <option value="1.9">Muito ativo (trabalho físico)</option>
+            </select>
+          </div>
+          <div class="col">
+            <label for="goal">Objetivo</label>
+            <select id="goal">
+              <option value="lose" selected>Perder peso</option>
+              <option value="maintain">Manter</option>
+              <option value="gain">Ganhar peso</option>
+            </select>
+          </div>
+          <div class="col">
+            <label for="calorieRule">Regra calorias</label>
+            <select id="calorieRule">
+              <option value="percent" selected>-20% (redução)</option>
+              <option value="minus500">-500 kcal</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit">Calcular & Gerar cardápio</button>
+          <button type="button" id="genDay">Gerar 1 dia</button>
+          <button type="button" id="saveBtn">Salvar localmente</button>
+          <button type="button" id="clearBtn">Limpar dados</button>
+        </div>
+      </form>
+
+      <div class="summary" id="summary" aria-live="polite" style="margin-top:12px"></div>
+    </section>
+
+    <section class="card" id="menuArea" aria-labelledby="menuTitle">
+      <h2 id="menuTitle">Cardápio gerado</h2>
+      <div id="menuContainer" class="muted">Ainda não há cardápio. Preencha os dados e gere um cardápio.</div>
+      <div style="margin-top:12px" class="actions">
+        <button id="printBtn">Exportar / Imprimir</button>
+      </div>
+    </section>
+
+    <footer class="muted card">
+      <strong>Aviso:</strong> conteúdo informativo. Consulte um nutricionista ou médico para orientação personalizada.
+    </footer>
+  </div>
+
+<script>
+/* Banco mínimo de receitas (exemplo). Cada item contém calorias aproximadas. */
+const recipeDB = [
+  {name:'Ovo mexido com tomate', cal:250, tags:['breakfast'], desc:'2 ovos, tomate, 1 fat. pão integral'},
+  {name:'Aveia com frutas', cal:320, tags:['breakfast'], desc:'40g aveia, 1 banana, canela'},
+  {name:'Iogurte natural + mix de nuts', cal:280, tags:['breakfast','snack'], desc:'170g iogurte, 15g nuts'},
+  {name:'Salada de frango grelhado', cal:420, tags:['lunch','dinner'], desc:'120g frango, folhas, quinoa 50g'},
+  {name:'Peixe assado + legumes', cal:430, tags:['lunch','dinner'], desc:'120g peixe, legumes variados'},
+  {name:'Strogonoff de frango light', cal:480, tags:['lunch','dinner'], desc:'porção média, arroz 50g'},
+  {name:'Wrap integral de atum', cal:360, tags:['lunch','snack'], desc:'tortilla integral, atum, alface, cenoura'},
+  {name:'Salada de lentilha', cal:380, tags:['lunch'], desc:'lentilha cozida, tomate, cebola'},
+  {name:'Smoothie verde', cal:200, tags:['snack','breakfast'], desc:'couve, maçã, água, chia'},
+  {name:'Frutas + cottage', cal:180, tags:['snack'], desc:'1 maçã + 50g cottage'},
+  {name:'Sopa cremosa de abóbora', cal:300, tags:['dinner'], desc:'porção média, pão integral opcional'},
+  {name:'Omelete com espinafre', cal:260, tags:['breakfast','dinner'], desc:'2 ovos, espinafre, 1 fat. pão'},
+  {name:'Quinoa bowl vegetariano', cal:440, tags:['lunch','dinner'], desc:'quinoa, grão de bico, legumes'}
+];
+
+/* Helpers */
+function toNumber(v){ return v===''?NaN: Number(v); }
+function bmiCalc(weight, heightCm){
+  const h = heightCm/100;
+  return +(weight / (h*h)).toFixed(1);
+}
+function bmrMifflin(weight, heightCm, age, sex){
+  if(sex === 'female') return Math.round(10*weight + 6.25*heightCm - 5*age - 161);
+  return Math.round(10*weight + 6.25*heightCm - 5*age + 5);
+}
+
+function generateMenuForCalories(targetCalories){
+  const parts = {breakfast:0.25, lunch:0.35, dinner:0.30, snack:0.10};
+  const daily = {};
+  for(const key of ['breakfast','lunch','dinner']){
+    const target = Math.round(targetCalories * parts[key]);
+    const candidates = recipeDB.filter(r => r.tags.includes(key));
+    let chosen = candidates.reduce((acc,r)=> Math.abs(r.cal - target) < Math.abs(acc.cal - target) ? r : acc, candidates[0] || recipeDB[0]);
+    daily[key] = chosen;
+  }
+  const snackTarget = Math.round(targetCalories * parts.snack);
+  const snackCandidates = recipeDB.filter(r=> r.tags.includes('snack') || r.tags.includes('breakfast'));
+  let snack = snackCandidates.reduce((acc,r)=> Math.abs(r.cal - snackTarget) < Math.abs(acc.cal - snackTarget) ? r : acc, snackCandidates[0] || recipeDB[0]);
+  daily.snack = snack;
+  return daily;
+}
+
+function generateWeek(targetCalories){
+  const week = [];
+  for(let d=0; d<7; d++){
+    week.push(generateMenuForCalories(targetCalories));
+  }
+  return week;
+}
+
+/* UI wiring */
+const form = document.getElementById('userForm');
+const summary = document.getElementById('summary');
+const menuContainer = document.getElementById('menuContainer');
+
+function renderSummary(data){
+  const {bmr, tdee, targetCalories, bmi, weeklyLossEstimate} = data;
+  summary.innerHTML = '';
+  const items = [
+    ['BMR (basal)', bmr + ' kcal'],
+    ['TDEE (manutenção)', tdee + ' kcal'],
+    ['Meta diária', targetCalories + ' kcal'],
+    ['IMC', bmi],
+    ['Estimativa perda', weeklyLossEstimate]
+  ];
+  items.forEach(([k,v])=>{
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `<div class="muted">${k}</div><div style="font-weight:600;margin-top:6px">${v}</div>`;
+    summary.appendChild(el);
+  });
+}
+
+function renderMenu(week){
+  menuContainer.innerHTML = '';
+  week.forEach((day, idx)=>{
+    const div = document.createElement('div');
+    div.className = 'menu-day';
+    div.innerHTML = `<h3>Dia ${idx+1}</h3>
+      <div><strong>Café:</strong> ${day.breakfast.name} — ${day.breakfast.cal} kcal<br><small class="muted">${day.breakfast.desc}</small></div>
+      <div><strong>Almoço:</strong> ${day.lunch.name} — ${day.lunch.cal} kcal<br><small class="muted">${day.lunch.desc}</small></div>
+      <div><strong>Jantar:</strong> ${day.dinner.name} — ${day.dinner.cal} kcal<br><small class="muted">${day.dinner.desc}</small></div>
+      <div><strong>Lanche:</strong> ${day.snack.name} — ${day.snack.cal} kcal<br><small class="muted">${day.snack.desc}</small></div>
+    `;
+    menuContainer.appendChild(div);
+  });
+}
+
+function saveLocal(obj){
+  localStorage.setItem('emagrecaplano.data', JSON.stringify(obj));
+  alert('Dados salvos localmente.');
+}
+
+function clearLocal(){
+  localStorage.removeItem('emagrecaplano.data');
+  alert('Dados limpos.');
+}
+
+function loadLocal(){
+  const raw = localStorage.getItem('emagrecaplano.data');
+  if(!raw) return;
+  try{
+    const obj = JSON.parse(raw);
+    document.getElementById('age').value = obj.age;
+    document.getElementById('sex').value = obj.sex;
+    document.getElementById('weight').value = obj.weight;
+    document.getElementById('height').value = obj.height;
+    document.getElementById('activity').value = obj.activity;
+    document.getElementById('goal').value = obj.goal;
+    document.getElementById('calorieRule').value = obj.calorieRule;
+    if(obj.week) { renderMenu(obj.week); renderSummary(obj.summary); }
+  }catch(e){ console.warn(e) }
+}
+
+/* Submit */
+form.addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const age = toNumber(document.getElementById('age').value);
+  const sex = document.getElementById('sex').value;
+  const weight = toNumber(document.getElementById('weight').value);
+  const height = toNumber(document.getElementById('height').value);
+  const activity = toNumber(document.getElementById('activity').value);
+  const goal = document.getElementById('goal').value;
+  const calorieRule = document.getElementById('calorieRule').value;
+
+  if(!age || !weight || !height){ alert('Preencha idade, peso e altura corretamente.'); return; }
+
+  const bmi = bmiCalc(weight, height);
+  const bmr = bmrMifflin(weight, height, age, sex);
+  const tdee = Math.round(bmr * activity);
+
+  let targetCalories = tdee;
+  if(goal === 'lose'){
+    if(calorieRule === 'percent'){
+      targetCalories = Math.round(tdee * 0.8);
+    }else{
+      targetCalories = tdee - 500;
+    }
+    const minCal = (sex==='female')?1200:1400;
+    if(targetCalories < minCal){
+      targetCalories = minCal;
+      alert('Ajustamos a meta para um limite mínimo seguro ('+minCal+' kcal). Consulte um profissional.');
+    }
+  } else if(goal === 'gain'){
+    targetCalories = tdee + 300;
+  }
+
+  const weeklyDeficit = (tdee - targetCalories)*7;
+  const weeklyKg = +(weeklyDeficit/7700).toFixed(2);
+  const weeklyLossEstimate = (goal==='lose') ? (weeklyKg > 0 ? weeklyKg + ' kg/sem (estimado)' : 'Muito lento/sem déficit') : '-';
+
+  const week = generateWeek(targetCalories);
+  renderSummary({bmr,tdee,targetCalories,bmi,weeklyLossEstimate});
+  renderMenu(week);
+
+  const obj = {age,sex,weight,height,activity,goal,calorieRule, summary:{bmr,tdee,targetCalories,bmi,weeklyLossEstimate}, week};
+  localStorage.setItem('emagrecaplano.data', JSON.stringify(obj));
+});
+
+document.getElementById('genDay').addEventListener('click', ()=>{
+  const weight = toNumber(document.getElementById('weight').value);
+  const height = toNumber(document.getElementById('height').value);
+  const age = toNumber(document.getElementById('age').value);
+  const sex = document.getElementById('sex').value;
+  const activity = toNumber(document.getElementById('activity').value);
+  if(!age || !weight || !height){ alert('Preencha idade, peso e altura corretamente.'); return; }
+  const bmr = bmrMifflin(weight, height, age, sex);
+  const tdee = Math.round(bmr * activity);
+  const targetCalories = Math.round(tdee * 0.8);
+  const day = generateMenuForCalories(targetCalories);
+  renderSummary({bmr,tdee,targetCalories,bmi: bmiCalc(weight,height), weeklyLossEstimate: '—'});
+  renderMenu([day]);
+});
+
+document.getElementById('saveBtn').addEventListener('click', ()=>{
+  const age = document.getElementById('age').value;
+  const sex = document.getElementById('sex').value;
+  const weight = document.getElementById('weight').value;
+  const height = document.getElementById('height').value;
+  const activity = document.getElementById('activity').value;
+  const goal = document.getElementById('goal').value;
+  const calorieRule = document.getElementById('calorieRule').value;
+  saveLocal({age,sex,weight,height,activity,goal,calorieRule});
+});
+
+document.getElementById('clearBtn').addEventListener('click', ()=>{
+  if(confirm('Limpar dados locais?')){
+    clearLocal();
+    location.reload();
+  }
+});
+
+document.getElementById('printBtn').addEventListener('click', ()=>{
+  window.print();
+});
+
+document.getElementById('buyBtn').addEventListener('click', ()=>{
+  alert('Fluxo de compra: aqui você integraria Stripe / Pagar.me. Este é um placeholder.');
+});
+
+loadLocal();
+</script>
+</body>
+</html>
